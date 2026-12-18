@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blink Renderer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b111d;
+      }
+      canvas {
+        display: block;
+        max-width: 100vw;
+        max-height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="render-canvas" width="720" height="900"></canvas>
+    <script src="./render-core.js"></script>
+    <script src="./vendor/mp4-muxer.js"></script>
+    <script src="./vendor/webm-muxer.js"></script>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

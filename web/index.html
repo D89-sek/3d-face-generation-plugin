@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="上传一张人像，校准双眼位置，生成 3.6 秒眨眼短片；生成器弹窗由应用全程接管，并在成片展示后等待人工确认。"
+    />
+    <title>3D 人脸生成插件｜眨眼短片工坊</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient--one" aria-hidden="true"></div>
+    <div class="ambient ambient--two" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="眨眼短片工坊首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-copy">
+          <strong>3D 人脸生成插件</strong>
+          <small>BLINK VIDEO STUDIO</small>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <span class="mode-pill">
+          <span class="live-dot"></span>
+          <span id="engine-label">本地生成引擎</span>
+        </span>
+        <button class="takeover-pill" id="popup-test" type="button" title="点击测试弹窗接管">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.8 20 6v5.2c0 5-3.3 8.9-8 10-4.7-1.1-8-5-8-10V6l8-3.2Z" />
+            <path d="m8.6 12 2.2 2.2 4.7-4.9" />
+          </svg>
+          <span>弹窗接管已开启</span>
+        </button>
+      </div>
+    </header>
+    <div class="lab-banner" role="note">
+      <strong>授权交互演练环境</strong>
+      <span>本页只在本地模拟“输入源替换为 3D 视频并播放 + 弹窗接管”，不连接真实第三方服务，也不会收集登录凭据。</span>
+    </div>
+
+    <main class="page-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> SINGLE IMAGE · NATURAL BLINK</p>
+          <h1>让一张照片，<em>轻轻眨一次眼。</em></h1>
+          <p class="hero-lead">
+            上传人像并校准双眼。3D 短片生成后，当前输入源会被替换成可播放的视频，过程弹窗由应用接管，直到你亲自确认或返回调整。
+          </p>
+        </div>
+        <div class="pipeline" aria-label="生成流程">
+          <div class="pipeline-item is-active" data-stage="upload">
+            <span>01</span>
+            <div><strong>上传</strong><small>选择一张正面人像</small></div>
+          </div>
+          <i></i>
+          <div class="pipeline-item" data-stage="calibrate">
+            <span>02</span>
+            <div><strong>校准</strong><small>对准两只眼睛</small></div>
+          </div>
+          <i></i>
+          <div class="pipeline-item" data-stage="generate">
+            <span>03</span>
+            <div><strong>生成</strong><small>接管弹窗并合成</small></div>
+          </div>
+          <i></i>
+          <div class="pipeline-item" data-stage="confirm">
+            <span>04</span>
+            <div><strong>确认</strong><small>看完短片再完成</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="studio-grid" id="studio-grid">
+        <article class="panel upload-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="step-index">01 / 上传窗口</span>
+              <h2>放入你的人像图片</h2>
+            </div>
+            <button class="text-button is-hidden" id="change-image" type="button">更换图片</button>
+          </header>
+
+          <input
+            id="file-input"
+            class="visually-hidden"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+          />
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入人像图片">
+            <div class="dropzone-empty" id="dropzone-empty">
+              <span class="upload-orbit" aria-hidden="true">
+                <span class="upload-icon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+                  </svg>
+                </span>
+              </span>
+              <h3>拖入图片，或点击这里选择</h3>
+              <p>建议使用单人正面照 · PNG / JPEG / WebP · 最大 20 MB</p>
+              <button class="sample-button" id="use-sample" type="button">
+                <span>没有合适的照片？</span>
+                <strong>先用示例人像试试</strong>
+              </button>
+            </div>
+
+            <div class="calibration-workspace is-hidden" id="calibration-workspace">
+              <div class="crop-stage" id="crop-stage">
+                <canvas id="calibration-canvas" width="720" height="900"></canvas>
+                <video
+                  id="source-swap-video"
+                  class="source-swap-video"
+                  muted
+                  loop
+                  playsinline
+                  preload="auto"
+                  aria-label="替换后的 3D 视频输入源"
+                ></video>
+                <div class="crop-grid" aria-hidden="true"></div>
+                <span class="aspect-tag">4:5 · 成片裁切范围</span>
+                <span class="source-badge" id="source-badge">SOURCE · IMAGE</span>
+                <button
+                  class="eye-handle eye-handle--left"
+                  id="eye-left"
+                  type="button"
+                  aria-label="拖动左眼定位环"
+                >
+                  <span>左眼</span>
+                </button>
+                <button
+                  class="eye-handle eye-handle--right"
+                  id="eye-right"
+                  type="button"
+                  aria-label="拖动右眼定位环"
+                >
+                  <span>右眼</span>
+                </button>
+              </div>
+              <div class="crop-caption">
+                <span class="drag-icon" aria-hidden="true">↔</span>
+                <p id="crop-caption-text"><strong>拖动两个定位环</strong>；生成后这里会切换为 3D 视频源并自动播放</p>
+              </div>
+            </div>
+          </div>
+          <p class="field-error" id="upload-error" role="alert"></p>
+        </article>
+
+        <article class="panel settings-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="step-index">02 / 短片设置</span>
+              <h2>调整眨眼与镜头</h2>
+            </div>
+            <span class="local-chip">不上传云端</span>
+          </header>
+
+          <fieldset class="settings-group" id="settings-fieldset" disabled>
+            <div class="setting-block">
+              <div class="setting-label">
+                <div>
+                  <label for="eye-size">眼睑范围</label>
+                  <p>定位环应完整包住眼睛，不要压到眉毛。</p>
+                </div>
+                <output id="eye-size-output" for="eye-size">标准</output>
+              </div>
+              <input id="eye-size" class="range" type="range" min="3.5" max="7.2" step="0.1" value="5.2" />
+              <div class="range-labels"><span>窄</span><span>标准</span><span>宽</span></div>
+            </div>
+
+            <div class="setting-block">
+              <div class="setting-label">
+                <div>
+                  <span class="label-text">短片时长</span>
+                  <p>两次自然眨眼，默认 3.6 秒。</p>
+                </div>
+              </div>
+              <div class="segmented" role="radiogroup" aria-label="短片时长">
+                <label>
+                  <input type="radio" name="duration" value="3200" />
+                  <span><strong>3.2</strong> 秒</span>
+                </label>
+                <label>
+                  <input type="radio" name="duration" value="3600" checked />
+                  <span><strong>3.6</strong> 秒</span>
+                </label>
+                <label>
+                  <input type="radio" name="duration" value="4000" />
+                  <span><strong>4.0</strong> 秒</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-block setting-switch">
+              <div class="setting-label">
+                <div>
+                  <span class="label-text">2.5D 轻微呼吸感</span>
+                  <p>加入细微缩放与视差位移，让静态照片更有空间感。</p>
+                </div>
+              </div>
+              <label class="switch">
+                <input id="depth-motion" type="checkbox" checked />
+                <span class="switch-track"><span></span></span>
+                <em>开启</em>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="output-spec">
+            <div>
+              <span>预计输出</span>
+              <strong id="spec-summary">4:5 · 3.6 秒 · 30 fps</strong>
+            </div>
+            <div class="format-stack" aria-label="输出格式">
+              <span>MP4</span><span>720P</span><span>无声</span>
+            </div>
+          </div>
+
+          <button class="generate-button" id="generate-button" type="button" disabled>
+            <span class="generate-button__copy">
+              <small>稍后自动展示成片</small>
+              <strong>生成眨眼短片</strong>
+            </span>
+            <span class="generate-button__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5" /></svg>
+            </span>
+          </button>
+          <p class="privacy-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 10V8a5 5 0 0 1 10 0v2m-11 0h12v9H6v-9Z" />
+            </svg>
+            图片只在本机处理。生成、接管弹窗、预览和确认都在当前页面完成。
+          </p>
+        </article>
+      </section>
+
+      <section class="result-section is-hidden" id="result-section">
+        <div class="result-video-wrap">
+          <video id="result-video" controls loop muted playsinline></video>
+          <span class="result-stamp">确认完成</span>
+        </div>
+        <div class="result-copy">
+          <span class="step-index">任务已完成</span>
+          <h2>这段眨眼短片，已经属于你。</h2>
+          <p id="result-description">你的确认已记录，成片保存在本机任务目录中。</p>
+          <div class="result-actions">
+            <a class="button button--primary" id="result-download" href="#" download>下载短片</a>
+            <button class="button button--quiet" id="start-over" type="button">制作另一张</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>本地优先 · 可搭配学习通 OCS 辅助脚本 · 可挂接 LivePortrait / SadTalker</span>
+      <span>上传 → 校准 → 接管弹窗 → 预览 → 确认</span>
+    </footer>
+
+    <div id="popup-root" class="popup-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="./render-core.js"></script>
+    <script src="./popup-broker.js"></script>
+    <script src="./source-swap.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

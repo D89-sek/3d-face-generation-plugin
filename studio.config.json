@@ -1,0 +1,16 @@
+{
+  "generator": {
+    "mode": "local",
+    "command": "",
+    "args": [],
+    "timeoutMs": 180000
+  },
+  "video": {
+    "width": 720,
+    "height": 900,
+    "durationMs": 3600,
+    "fps": 30,
+    "minDurationMs": 3200,
+    "maxDurationMs": 4000
+  }
+}

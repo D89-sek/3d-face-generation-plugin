@@ -1,0 +1,23 @@
+{
+  "name": "3d-face-generation-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D face generation plugin: upload a portrait, generate a blinking video, replace the input source, take over popups, and wait for explicit confirmation. Can be paired with a Xuexitong OCS helper script.",
+  "main": "server.cjs",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node tests/smoke.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D89-sek/3d-face-generation-plugin.git"
+  },
+  "homepage": "https://github.com/D89-sek/3d-face-generation-plugin#readme",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
